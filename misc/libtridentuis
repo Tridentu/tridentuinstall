@@ -70,6 +70,28 @@ installCaravelPackage() {
     system "caravel-pm install-package --insecure $1"
 }
 
+installFromIshimura() {
+    mkdir -p /mnt/var/lib/dpkg /mnt/var/lib/apt/lists/partial /mnt/var/cache/apt/archives/partial /mnt/etc/apt/sources.list.d
+    touch /mnt/var/lib/dpkg/status
+
+    printf 'deb [trusted=yes] %s ./\n' "$repository" > /mnt/etc/apt/sources.list.d/installer.list
+
+    DEBIAN_FRONTEND=noninteractive apt-get \
+    -o Dir=/mnt \
+    -o Dir::State::status=/mnt/var/lib/dpkg/status \
+    -o APT::Architecture="$(dpkg --print-architecture)" \
+    update || die
+
+    DEBIAN_FRONTEND=noninteractive apt-get -y \
+    -o Dir=/mnt \
+    -o Dir::State::status=/mnt/var/lib/dpkg/status \
+    -o APT::Architecture="$(dpkg --print-architecture)" \
+    -o DPkg::Options::="--root=/mnt" \
+    -o DPkg::Options::="--force-confnew" \
+    install "$@" || die
+}
+
+
 
 setKernelParam() {
     case "$bootloader" in
